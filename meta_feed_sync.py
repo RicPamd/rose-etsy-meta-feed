@@ -21,18 +21,7 @@ def money(value):
     return f"{value['amount'] / value['divisor']:.2f} USD"
 
 def product_type(title):
-    title = title.lower()
-    if 'career' in title and not any(word in title for word in ('love', 'life', 'future', 'truth', 'question', '2027')):
-        return 'Psychic & Tarot Readings > Career Readings'
-    if any(word in title for word in ('relationship', 'love', 'telepathy')) and not any(word in title for word in ('career', 'future predictions')):
-        return 'Psychic & Tarot Readings > Love & Relationship Readings'
-    if 'birthday' in title:
-        return 'Psychic & Tarot Readings > Birthday Readings'
-    if 'blind' in title:
-        return 'Psychic & Tarot Readings > Blind Readings'
-    if any(word in title for word in ('2027', '12 month', '12 future')):
-        return 'Psychic & Tarot Readings > Future Readings'
-    return 'Psychic & Tarot Readings > Personal Readings'
+    return 'Psychic & Tarot Readings'
 
 def main():
     with open('listing_ids.json', encoding='utf-8') as f:
