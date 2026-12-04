@@ -4,6 +4,7 @@ import os
 import sys
 import urllib.parse
 import urllib.request
+from datetime import datetime, timezone
 
 BASE = 'https://api.etsy.com/v3/application/'
 HEADERS = {'x-api-key': os.environ['ETSY_KEY'] + ':' + os.environ['ETSY_SECRET']}
@@ -35,14 +36,23 @@ def main():
             bp = item.get('buyer_price')
             if not bp:
                 raise ValueError('Buyer price unavailable')
-            price = bp.get('discounted_price') if bp.get('has_discount') else bp.get('original_price')
             images = item.get('images') or []
             if not images or not images[0].get('url_fullxfull'):
                 raise ValueError('Listing image unavailable')
-            rows.append({'id': item['listing_id'], 'title': item['title'], 'description': item['description'], 'availability':'in stock', 'condition':'new', 'price':money(price), 'link':item['url'], 'image_link':images[0]['url_fullxfull'], 'brand':'Rose Medium Tarot'})
+            images.sort(key=lambda image: image.get('rank', 999))
+            extra_images = ','.join(image['url_fullxfull'] for image in images[1:21] if image.get('url_fullxfull'))
+            if len(extra_images) > 2000:
+                raise ValueError('Additional image URLs exceed Meta limit')
+            original = money(bp.get('original_price'))
+            sale = money(bp.get('discounted_price')) if bp.get('has_discount') else ''
+            start, end = bp.get('discount_start_epoch'), bp.get('discount_end_epoch')
+            def utc(epoch):
+                return datetime.fromtimestamp(epoch, timezone.utc).strftime('%Y-%m-%dT%H:%M%z')
+            effective = f'{utc(start)}/{utc(end)}' if sale and start and end else ''
+            rows.append({'id': item['listing_id'], 'title': item['title'], 'description': item['description'], 'availability':'in stock', 'condition':'new', 'price':original, 'sale_price':sale, 'sale_price_effective_date':effective, 'link':item['url'], 'image_link':images[0]['url_fullxfull'], 'additional_image_link':extra_images, 'brand':'Rose Medium Tarot'})
     path = sys.argv[1] if len(sys.argv) > 1 else 'feed.csv'
     with open(path, 'w', encoding='utf-8', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=['id','title','description','availability','condition','price','link','image_link','brand'])
+        writer = csv.DictWriter(f, fieldnames=['id','title','description','availability','condition','price','sale_price','sale_price_effective_date','link','image_link','additional_image_link','brand'])
         writer.writeheader()
         writer.writerows(rows)
     print(f'Created feed with {len(rows)} listings')
